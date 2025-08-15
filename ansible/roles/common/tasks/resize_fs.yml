@@ -1,0 +1,7 @@
+- name: Resize LVM logical volume and filesystem
+  command: lvextend -l +100%FREE /dev/mapper/ubuntu--vg-ubuntu--lv
+  ignore_errors: true
+
+- name: Resize filesystem to use the extended volume
+  command: resize2fs /dev/mapper/ubuntu--vg-ubuntu--lv
+  ignore_errors: true

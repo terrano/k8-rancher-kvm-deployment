@@ -1,0 +1,11 @@
+---
+- name: Ensure Rancher container is running
+  community.docker.docker_container:
+    name: "{{ rancher_container_name }}"
+    image: "{{ rancher_image }}"
+    state: started
+    restart_policy: "{{ rancher_restart_policy }}"
+    privileged: "{{ rancher_privileged }}"
+    published_ports: "{{ rancher_ports }}"
+    detach: yes
+

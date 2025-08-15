@@ -1,0 +1,18 @@
+- hosts: all
+  become: yes
+  remote_user: ihor
+  roles:
+    - common
+    - install_docker
+    
+- hosts: master
+  become: yes
+  remote_user: ihor
+  roles:
+    - rancher
+
+- hosts: master
+  become: yes
+  remote_user: ihor
+  roles:
+    - get_password

@@ -1,0 +1,8 @@
+---
+rancher_image: rancher/rancher
+rancher_container_name: rancher
+rancher_ports:
+  - "80:80"
+  - "443:443"
+rancher_restart_policy: unless-stopped
+rancher_privileged: true

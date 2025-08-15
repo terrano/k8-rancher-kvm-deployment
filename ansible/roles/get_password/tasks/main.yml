@@ -1,0 +1,21 @@
+---
+- name: Find container ID by name
+  ansible.builtin.shell: |
+    docker ps --filter "name={{ container_name }}" --format "{{'{{'}}.ID{{'}}'}}"
+  register: container_id
+  changed_when: false
+
+- name: Fail if no container found
+  ansible.builtin.fail:
+    msg: "No running container found with name {{ container_name }}"
+  when: container_id.stdout | length == 0
+
+- name: Get bootstrap password from container
+  ansible.builtin.shell: |
+    docker logs  {{ container_id.stdout }}  2>&1 | grep "Bootstrap Password:"
+  register: bootstrap_password
+  changed_when: false
+
+- name: Show bootstrap password
+  ansible.builtin.debug:
+    msg: "Bootstrap password is {{ bootstrap_password.stdout }}"
