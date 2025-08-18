@@ -27,6 +27,14 @@ resource "libvirt_volume" "worker_vm_disk" {
   pool             = "rancher"
 }
 
+resource "libvirt_volume" "manager_vm_disk" {
+  count            = var.manager_vm_count
+  name             = "manager_vm_disk_${count.index}.qcow2"
+  base_volume_name = var.base_image
+  format           = "qcow2"
+  pool             = "rancher"
+}
+
 resource "libvirt_domain" "master_vm" {
   count  = var.master_vm_count
   name   = "master_vm_${count.index}"
@@ -85,3 +93,31 @@ resource "libvirt_domain" "worker_vm" {
   }
 }
 
+resource "libvirt_domain" "manager_vm" {
+  count  = var.manager_vm_count
+  name   = "manager_vm_${count.index}"
+  memory = var.worker_memory
+  vcpu   = var.vm_vcpus
+
+  qemu_agent = true
+
+  disk {
+    volume_id = libvirt_volume.manager_vm_disk[count.index].id
+  }
+
+  network_interface {
+    hostname = "master_vm_${count.index}"
+    bridge   = var.vm_iface
+    mac      = "52:54:00:6e:cc:${count.index}${count.index}"
+  }
+
+  console {
+    type        = "pty"
+    target_port = "0"
+    target_type = "virtio"
+  }
+
+  boot_device {
+    dev = ["hd"]
+  }
+}

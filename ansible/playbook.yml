@@ -5,13 +5,13 @@
     - common
     - install_docker
     
-- hosts: master
+- hosts: manager
   become: yes
   remote_user: ihor
   roles:
     - rancher
 
-- hosts: master
+- hosts: manager
   become: yes
   remote_user: ihor
   roles:

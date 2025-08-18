@@ -1,3 +1,8 @@
+variable "manager_vm_count" {
+  type    = number
+  default = 1
+}
+
 variable "master_vm_count" {
   type    = number
   default = 1
@@ -39,6 +44,12 @@ variable "base_image" {
 
 locals {
   ansible_inventory = <<EOT
+[manager]
+${join("\n", [
+  for vm in libvirt_domain.manager_vm :
+  "${try(vm.network_interface[0].addresses[0], "IP not available yet")}"
+  ])}
+
 [master]
 ${join("\n", [
   for vm in libvirt_domain.master_vm :
@@ -59,7 +70,11 @@ ${join("\n", [
 ${join("\n", [
   for vm in libvirt_domain.worker_vm :
   "${try(vm.network_interface[0].addresses[0], "IP not available yet")}"
+  ])}
+${join("\n", [
+  for vm in libvirt_domain.manager_vm :
+  "${try(vm.network_interface[0].addresses[0], "IP not available yet")}"
 ])}
-
+  
 EOT
 }
