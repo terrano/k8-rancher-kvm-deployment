@@ -1,0 +1,40 @@
+---
+- name: Set hostname based on inventory
+  set_fact:
+    node_hostname: >-
+      {% if inventory_hostname in groups['manager'] %}
+        manager{{ groups['manager'].index(inventory_hostname) + 1 }}
+      {% elif inventory_hostname in groups['master'] %}
+        master{{ groups['master'].index(inventory_hostname) + 1 }}
+      {% elif inventory_hostname in groups['workers'] %}
+        worker{{ groups['workers'].index(inventory_hostname) + 1 }}
+      {% else %}
+        {{ inventory_hostname }}
+      {% endif %}
+
+- name: Set hostname
+  hostname:
+    name: "{{ node_hostname | trim }}"
+
+- name: Generate /etc/hosts entries
+  set_fact:
+    hosts_entries: "{{ [] }}"
+
+- name: Append hosts entries
+  set_fact:
+    hosts_entries: "{{ hosts_entries + [ item ~ ' ' ~ ( 'manager1' if item in groups['manager'] else 'master' ~ (groups['master'].index(item)+1) if item in groups['master'] else 'worker' ~ (groups['workers'].index(item)+1) if item in groups['workers'] else item ) ] }}"
+  loop: "{{ groups['all'] }}"
+
+- name: Ensure all /etc/hosts entries exist
+  lineinfile:
+    path: /etc/hosts
+    line: "{{ item }}"
+    state: present
+  loop: "{{ hosts_entries }}"
+
+#- name: Restart RKE2 agent
+#  systemd:
+#    name: rke2-agent
+#    state: restarted
+#    enabled: yes
+#  notify: Wait for node ready

@@ -5,12 +5,12 @@ variable "manager_vm_count" {
 
 variable "master_vm_count" {
   type    = number
-  default = 1
+  default = 2
 }
 
 variable "worker_vm_count" {
   type    = number
-  default = 2
+  default = 3
 }
 
 variable "master_memory" {
@@ -25,7 +25,7 @@ variable "master_disk_size" {
 
 variable "worker_memory" {
   type    = number
-  default = 2048
+  default = 4096
 }
 
 variable "vm_vcpus" {

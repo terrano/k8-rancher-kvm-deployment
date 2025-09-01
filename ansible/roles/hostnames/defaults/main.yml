@@ -1,0 +1,5 @@
+---
+hostname_prefixes:
+  manager: manager
+  master: master
+  workers: worker
