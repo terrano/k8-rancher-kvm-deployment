@@ -1,0 +1,19 @@
+- name: Install RKE2 and join master nodes
+  ansible.builtin.shell: |
+    curl -sfL https://get.rke2.io | INSTALL_RKE2_VERSION={{ rke2_version }} sh -
+    systemctl enable rke2-server
+    systemctl start rke2-server
+    {{ master_join_command }}
+  become: yes
+  delegate_to: "{{ item }}"
+  loop: "{{ master_nodes }}"
+
+- name: Install RKE2 and join worker nodes
+  ansible.builtin.shell: |
+    curl -sfL https://get.rke2.io | INSTALL_RKE2_VERSION={{ rke2_version }} sh -
+    systemctl enable rke2-agent
+    systemctl start rke2-agent
+    {{ worker_join_command }}
+  become: yes
+  delegate_to: "{{ item }}"
+  loop: "{{ worker_nodes }}"

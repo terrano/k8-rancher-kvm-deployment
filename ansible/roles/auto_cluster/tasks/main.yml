@@ -1,0 +1,8 @@
+- name: Create new cluster in Rancher
+  import_tasks: cluster.yml
+
+- name: Generate node registration tokens
+  import_tasks: tokens.yml
+
+- name: Join blank nodes to cluster
+  import_tasks: join.yml

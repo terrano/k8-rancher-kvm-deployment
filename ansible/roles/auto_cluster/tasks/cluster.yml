@@ -1,0 +1,34 @@
+- name: Create cluster via Rancher API
+  uri:
+    url: "{{ rancher_url }}/v3/clusters"
+    method: POST
+    user: "{{ rancher_api_token.split(':')[0] }}"
+    password: "{{ rancher_api_token.split(':')[1] }}"
+    body_format: json
+    headers:
+      Content-Type: "application/json"
+    body:
+      name: "{{ cluster_name }}"
+      rke2Config:
+        kubernetesVersion: "{{ rke2_version }}"
+        network:
+          plugin: canal
+    return_content: yes
+  register: cluster_response
+
+- name: Save cluster ID
+  set_fact:
+    rancher_cluster_id: "{{ cluster_response.json.id }}"
+
+- name: Wait until cluster is active
+  uri:
+    url: "{{ rancher_url }}/v3/clusters/{{ rancher_cluster_id }}"
+    method: GET
+    user: "{{ rancher_api_token.split(':')[0] }}"
+    password: "{{ rancher_api_token.split(':')[1] }}"
+    return_content: yes
+    status_code: 200
+  register: cluster_status
+  until: cluster_status.json.state == "active"
+  retries: 60       # Wait up to ~10 minutes (60 * 10s)
+  delay: 10

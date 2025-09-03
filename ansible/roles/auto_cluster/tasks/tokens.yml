@@ -1,0 +1,37 @@
+- name: Generate master registration token
+  uri:
+    url: "{{ rancher_url }}/v3/clusterregistrationtokens"
+    method: POST
+    user: "{{ rancher_api_token.split(':')[0] }}"
+    password: "{{ rancher_api_token.split(':')[1] }}"
+    body_format: json
+    headers:
+      Content-Type: "application/json"
+    body:
+      clusterId: "{{ rancher_cluster_id }}"
+      description: "master-token"
+    return_content: yes
+  register: master_token_response
+
+- name: Save master join command
+  set_fact:
+    master_join_command: "{{ master_token_response.json.nodeCommand }}"
+
+- name: Generate worker registration token
+  uri:
+    url: "{{ rancher_url }}/v3/clusterregistrationtokens"
+    method: POST
+    user: "{{ rancher_api_token.split(':')[0] }}"
+    password: "{{ rancher_api_token.split(':')[1] }}"
+    body_format: json
+    headers:
+      Content-Type: "application/json"
+    body:
+      clusterId: "{{ rancher_cluster_id }}"
+      description: "worker-token"
+    return_content: yes
+  register: worker_token_response
+
+- name: Save worker join command
+  set_fact:
+    worker_join_command: "{{ worker_token_response.json.nodeCommand }}"

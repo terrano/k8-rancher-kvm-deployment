@@ -7,7 +7,7 @@ terraform {
 }
 
 provider "libvirt" {
-  uri = "qemu+ssh://ihor@192.168.5.200/system"
+  uri = "qemu+ssh://ihor@${var.libvirt_provider}/system"
 }
 
 resource "libvirt_volume" "master_vm_disk" {

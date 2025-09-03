@@ -1,0 +1,14 @@
+manager_node: "{{ groups['manager'][0] }}"
+
+master_nodes: "{{ groups['master'] }}"
+
+worker_nodes: "{{ groups['workers'] }}"
+
+all_nodes: "{{ groups['all'] }}"
+
+rancher_api_token: "TOKEN_ID:TOKEN_SECRET"
+
+rancher_url: "https://{{ manager_node }}:443"
+
+cluster_name: "my-rke2-cluster"
+rke2_version: "v1.28.10+rke2r2"

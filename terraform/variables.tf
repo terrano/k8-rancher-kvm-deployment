@@ -1,3 +1,8 @@
+variable "libvirt_provider" {
+  type = string
+  default = "192.168.5.200"
+}
+
 variable "manager_vm_count" {
   type    = number
   default = 1
