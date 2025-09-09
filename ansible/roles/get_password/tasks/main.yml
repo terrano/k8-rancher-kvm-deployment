@@ -10,11 +10,14 @@
     msg: "No running container found with name {{ container_name }}"
   when: container_id.stdout | length == 0
 
-- name: Get bootstrap password from container
+- name: Get bootstrap password from container logs
   ansible.builtin.shell: |
-    docker logs  {{ container_id.stdout }}  2>&1 | grep "Bootstrap Password:"
+    docker logs {{ container_id.stdout }} 2>&1 | grep "Bootstrap Password:"
   register: bootstrap_password
   changed_when: false
+  retries: 10
+  delay: 6
+  until: bootstrap_password.stdout | length > 0
 
 - name: Show bootstrap password
   ansible.builtin.debug:

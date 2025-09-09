@@ -1,0 +1,65 @@
+---
+- name: Find container ID by name
+  ansible.builtin.shell: |
+    docker ps --filter "name={{ container_name }}" --format "{{'{{'}}.ID{{'}}'}}"
+  register: container_id
+  changed_when: false
+
+- name: Fail if no container found
+  ansible.builtin.fail:
+    msg: "No running container found with name {{ container_name }}"
+  when: container_id.stdout | length == 0
+
+- name: Get Rancher bootstrap password from logs
+  ansible.builtin.shell: |
+    docker logs {{ container_id.stdout }} 2>&1 | grep "Bootstrap Password:" | awk '{print $NF}'
+  register: rancher_bootstrap_password
+  changed_when: false
+  retries: 10
+  delay: 6
+  until: rancher_bootstrap_password.stdout | length > 0
+
+- name: Login to Rancher API with bootstrap password
+  ansible.builtin.uri:
+    url: "{{ rancher_url }}/v3-public/localProviders/local?action=login"
+    method: POST
+    body_format: json
+    body:
+      username: "admin"
+      password: "{{ rancher_bootstrap_password.stdout }}"
+    validate_certs: false
+    return_content: true
+    status_code: [200, 201]
+  register: rancher_login
+
+- name: Extract login token
+  ansible.builtin.set_fact:
+    rancher_login_token: "{{ rancher_login.json.token }}"
+
+- name: Create Rancher API key
+  ansible.builtin.uri:
+    url: "{{ rancher_url }}/v3/token"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ rancher_login_token }}"
+    body_format: json
+    body:
+      type: "token"
+      description: "automation-key"
+    validate_certs: false
+    return_content: true
+    status_code: [200, 201]
+  register: rancher_api_key
+
+- name: Save Rancher API key
+  ansible.builtin.copy:
+    dest: /root/rancher_api_key.json
+    content: "{{ rancher_api_key.content }}"
+    mode: '0600'
+
+- name: Copy Rancher API key JSON from manager to control node
+  fetch:
+    src: /root/rancher_api_key.json
+    dest: ./rancher_api_key.json
+    flat: yes
+

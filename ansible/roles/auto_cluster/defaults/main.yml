@@ -6,9 +6,24 @@ worker_nodes: "{{ groups['workers'] }}"
 
 all_nodes: "{{ groups['all'] }}"
 
-rancher_api_token: "TOKEN_ID:TOKEN_SECRET"
+# Node pool defaults
+node_pools:
+  - name: "master-pool"
+    roles: ["controlplane", "etcd", 'workers']
+    nodes: "{{ groups['master'] }}"
+    quantity: "{{ groups['master'] | length }}"
+  - name: "worker-pool"
+    roles: ["worker"]
+    nodes: "{{ groups['workers'] }}"
+    quantity: "{{ groups['workers'] | length }}"
 
-rancher_url: "https://{{ manager_node }}:443"
+container_name: rancher
 
-cluster_name: "my-rke2-cluster"
-rke2_version: "v1.28.10+rke2r2"
+rancher_url: "https://{{ manager_node }}/v3"
+
+cluster_name: "rke2"
+rke2_version: "v2.12.1+rke2r2"
+k8s_version: "v1.27.6"
+
+node_template_id: "nt-abc123"
+

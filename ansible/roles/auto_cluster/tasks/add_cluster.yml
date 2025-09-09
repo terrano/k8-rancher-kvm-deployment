@@ -1,0 +1,53 @@
+- name: Get existing clusters
+  uri:
+    url: "{{ rancher_url }}/v3/clusters?name={{ cluster_name }}"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ rancher_api_token }}"
+    return_content: yes
+    validate_certs: no
+    status_code: 200
+  register: existing_cluster_info
+
+- set_fact:
+    cluster_already_exists: "{{ existing_cluster_info.json.data | length > 0 }}"
+
+- name: Create cluster if not exists via Rancher API
+  uri:
+    url: "{{ rancher_url }}/v3/clusters"
+    method: POST
+    body_format: json
+    headers:
+      Content-Type: "application/json"
+      Authorization: "Bearer {{ rancher_api_token }}"
+    body:
+      name: "{{ cluster_name }}"
+      rke2Config:
+        kubernetesVersion: "{{ rke2_version }}"
+        network:
+          plugin: canal
+    return_content: yes
+    validate_certs: no
+    status_code: [200, 201, 422]
+  register: cluster_response
+  when: not cluster_already_exists
+  failed_when: false
+
+
+- name: Extract cluster ID
+  set_fact:
+    cluster_id: "{{ existing_cluster_info.json.data[0].id if cluster_already_exists else cluster_response.json.id }}"
+
+- name: Wait until cluster is active
+  uri:
+    url: "{{ rancher_url }}/v3/clusters/{{ cluster_id }}"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ rancher_api_token }}"
+    return_content: yes
+    validate_certs: no
+    status_code: 200
+  register: cluster_status
+  until: cluster_status.json.state == "active"
+  retries: 60      
+  delay: 10
