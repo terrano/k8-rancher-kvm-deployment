@@ -87,15 +87,3 @@
 - name: "Set registration token"
   set_fact:
     reg_token: "{{ reg_tokens.json.data[0] }}"
-
-- debug:
-    var: reg_token.insecureNodeCommand
-
-
-- name: "Output node registration command"
-  debug:
-    msg: >
-      curl -fL {{ rancher_url }}system-agent-install.sh | sudo sh -s - 
-      --server {{ rancher_url | regex_replace('/$','') }} 
-      --token {{ reg_token.token }} 
-      {% for role in node_roles %}--{{ role }} {% endfor %}

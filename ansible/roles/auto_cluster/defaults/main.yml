@@ -22,6 +22,14 @@ node_roles:
   - controlplane
   - worker
 
+node_roles_mapping:
+  manager:
+    - etcd
+    - controlplane
+    - worker
+  workers:
+    - worker
+
 rancher_url: "https://{{ manager_node }}/"
 
 container_name: rancher

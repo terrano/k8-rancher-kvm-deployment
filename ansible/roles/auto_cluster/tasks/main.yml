@@ -1,8 +1,8 @@
-#- name: Obtain API tokens to a new cluster
-#  import_tasks: setup_api.yml
+- name: Obtain API tokens to a new cluster
+  import_tasks: setup_api.yml
 
 - name: Create new cluster in Rancher
   import_tasks: add_cluster.yml
 
-#- name: Join blank nodes to cluster
-#  import_tasks: join.yml
+- name: Join blank nodes to cluster
+  import_tasks: join.yml

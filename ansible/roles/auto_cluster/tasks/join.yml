@@ -1,2 +1,24 @@
 ---
 
+- name: "Check if node roles are defined for current host"
+  fail:
+    msg: "No node roles defined for inventory group {{ group_names[0] }}"
+  when: node_roles_mapping[group_names[0]] is not defined
+
+- name: "Set node roles for current host"
+  set_fact:
+    node_roles: "{{ node_roles_mapping[group_names[0]] }}"
+
+- name: "Build RKE2 join command"
+  set_fact:
+    join_command: >
+      {{ reg_token.insecureNodeCommand }}
+      {% for role in node_roles %} --{{ role }} {% endfor %}
+
+- debug:
+    var: join_command
+
+- name: "Execute RKE2 node join"
+  shell: "{{ join_command }}"
+  args:
+    executable: /bin/bash

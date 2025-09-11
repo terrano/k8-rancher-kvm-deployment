@@ -1,16 +1,16 @@
-#- name: Default apps + node names
-#  hosts: all
-#  become: yes
-#  remote_user: ihor
-#  roles:
-#    - hostnames
-#    - common
-#    - install_docker
+- name: Default apps + node names
+  hosts: all
+  become: yes
+  remote_user: ihor
+  roles:
+    - hostnames
+    - common
+    - install_docker
 
 - hosts: manager
   become: yes
   remote_user: ihor
   roles:
-#    - rancher
-#    - get_password
+    - rancher
+    - get_password
     - auto_cluster
