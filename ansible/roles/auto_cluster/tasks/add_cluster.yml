@@ -1,53 +1,55 @@
-- name: Get existing clusters
+---
+
+### Access tokens
+- name: Read Rancher API key JSON
+  set_fact:
+    rancher_api_key_file: "{{ lookup('file', './rancher_api_key.json') | from_json }}"
+
+- name: Set Rancher API token
+  set_fact:
+    rancher_api_token: "{{ rancher_api_key_file.token }}"
+
+### Evaluating current state
+- name: "Check if cluster exists"
   uri:
-    url: "{{ rancher_url }}/v3/clusters?name={{ cluster_name }}"
+    url: "{{ rancher_url }}/v1/provisioning.cattle.io.clusters/fleet-default/{{ cluster_name }}"
     method: GET
     headers:
       Authorization: "Bearer {{ rancher_api_token }}"
     return_content: yes
     validate_certs: no
-    status_code: 200
-  register: existing_cluster_info
+    status_code: [200, 404]
+  register: cluster_status
 
-- set_fact:
-    cluster_already_exists: "{{ existing_cluster_info.json.data | length > 0 }}"
+- name: "Set cluster_exists fact"
+  set_fact:
+    cluster_exists: "{{ cluster_status.status == 200 }}"
 
-- name: Create cluster if not exists via Rancher API
+### Setting Up a New Cluster
+- name: "Create cluster if it does not exist"
   uri:
-    url: "{{ rancher_url }}/v3/clusters"
+    url: "{{ rancher_url }}v3/clusters"
     method: POST
-    body_format: json
     headers:
-      Content-Type: "application/json"
       Authorization: "Bearer {{ rancher_api_token }}"
-    body:
-      name: "{{ cluster_name }}"
-      rke2Config:
-        kubernetesVersion: "{{ rke2_version }}"
-        network:
-          plugin: canal
+      Content-Type: "application/json"
+    body_format: json
+    body: >
+      {{
+        {
+          "type": "cluster",
+          "name": cluster_name,
+          "rancherKubernetesEngineConfig": {
+            "rke2Version": rke2_version
+          }
+        } | to_json
+      }}
     return_content: yes
     validate_certs: no
     status_code: [200, 201, 422]
-  register: cluster_response
-  when: not cluster_already_exists
-  failed_when: false
+  when: not cluster_exists
+  register: new_cluster
 
-
-- name: Extract cluster ID
-  set_fact:
-    cluster_id: "{{ existing_cluster_info.json.data[0].id if cluster_already_exists else cluster_response.json.id }}"
-
-- name: Wait until cluster is active
-  uri:
-    url: "{{ rancher_url }}/v3/clusters/{{ cluster_id }}"
-    method: GET
-    headers:
-      Authorization: "Bearer {{ rancher_api_token }}"
-    return_content: yes
-    validate_certs: no
-    status_code: 200
-  register: cluster_status
-  until: cluster_status.json.state == "active"
-  retries: 60      
-  delay: 10
+- name: "Debug cluster creation response"
+  debug:
+    var: new_cluster.json

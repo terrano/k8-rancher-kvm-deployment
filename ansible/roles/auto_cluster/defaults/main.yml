@@ -17,13 +17,11 @@ node_pools:
     nodes: "{{ groups['workers'] }}"
     quantity: "{{ groups['workers'] | length }}"
 
+rancher_url: "https://{{ manager_node }}/"
+
 container_name: rancher
-
-rancher_url: "https://{{ manager_node }}/v3"
-
 cluster_name: "rke2"
 rke2_version: "v2.12.1+rke2r2"
 k8s_version: "v1.27.6"
 
 node_template_id: "nt-abc123"
-
