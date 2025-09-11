@@ -58,10 +58,6 @@
   set_fact:
     cluster: "{{ new_cluster.json if not cluster_exists else cluster }}"
 
-- name: "Debug"
-  debug:
-    var: new_cluster
-
 ### Get registration token
 - name: "Get cluster registration token"
   uri:
@@ -73,10 +69,6 @@
     validate_certs: no
     status_code: [200]
   register: reg_tokens
-
-- name: "Debug"
-  debug:
-    var: reg_tokens
 
 - name: "Wait for cluster registration token"
   uri:
@@ -97,7 +89,8 @@
     reg_token: "{{ reg_tokens.json.data[0] }}"
 
 - debug:
-    var: reg_token
+    var: reg_token.insecureNodeCommand
+
 
 - name: "Output node registration command"
   debug:
