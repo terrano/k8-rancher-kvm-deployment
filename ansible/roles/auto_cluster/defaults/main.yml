@@ -17,6 +17,11 @@ node_pools:
     nodes: "{{ groups['workers'] }}"
     quantity: "{{ groups['workers'] | length }}"
 
+node_roles:
+  - etcd
+  - controlplane
+  - worker
+
 rancher_url: "https://{{ manager_node }}/"
 
 container_name: rancher
@@ -24,4 +29,5 @@ cluster_name: "rke2"
 rke2_version: "v2.12.1+rke2r2"
 k8s_version: "v1.27.6"
 
+machine_config: "my-docker-machineconfig"
 node_template_id: "nt-abc123"

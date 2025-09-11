@@ -9,24 +9,28 @@
   set_fact:
     rancher_api_token: "{{ rancher_api_key_file.token }}"
 
-### Evaluating current state
-- name: "Check if cluster exists"
+### Check if cluster exists
+- name: "Get clusters list"
   uri:
-    url: "{{ rancher_url }}/v1/provisioning.cattle.io.clusters/fleet-default/{{ cluster_name }}"
+    url: "{{ rancher_url }}v3/clusters?name={{ cluster_name }}"
     method: GET
     headers:
       Authorization: "Bearer {{ rancher_api_token }}"
     return_content: yes
     validate_certs: no
-    status_code: [200, 404]
-  register: cluster_status
+    status_code: [200]
+  register: clusters_list
+
+- name: "Set cluster fact if exists"
+  set_fact:
+    cluster: "{{ (clusters_list.json.data | selectattr('name','equalto', cluster_name) | list | first) | default(None) }}"
 
 - name: "Set cluster_exists fact"
   set_fact:
-    cluster_exists: "{{ cluster_status.status == 200 }}"
+    cluster_exists: "{{ cluster not in [None, ''] }}"
 
-### Setting Up a New Cluster
-- name: "Create cluster if it does not exist"
+### Create RKE2 cluster if not exists
+- name: "Create RKE2 cluster"
   uri:
     url: "{{ rancher_url }}v3/clusters"
     method: POST
@@ -50,6 +54,55 @@
   when: not cluster_exists
   register: new_cluster
 
-- name: "Debug cluster creation response"
+- name: "Set cluster fact after creation"
+  set_fact:
+    cluster: "{{ new_cluster.json if not cluster_exists else cluster }}"
+
+- name: "Debug"
   debug:
-    var: new_cluster.json
+    var: new_cluster
+
+### Get registration token
+- name: "Get cluster registration token"
+  uri:
+    url: "{{ rancher_url }}v3/clusterregistrationtokens?clusterId={{ cluster.id }}"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ rancher_api_token }}"
+    return_content: yes
+    validate_certs: no
+    status_code: [200]
+  register: reg_tokens
+
+- name: "Debug"
+  debug:
+    var: reg_tokens
+
+- name: "Wait for cluster registration token"
+  uri:
+    url: "{{ rancher_url }}v3/clusterregistrationtokens?clusterId={{ cluster.id }}"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ rancher_api_token }}"
+    return_content: yes
+    validate_certs: no
+    status_code: [200]
+  register: reg_tokens
+  retries: 10
+  delay: 5
+  until: reg_tokens.json.data | length > 0
+
+- name: "Set registration token"
+  set_fact:
+    reg_token: "{{ reg_tokens.json.data[0] }}"
+
+- debug:
+    var: reg_token
+
+- name: "Output node registration command"
+  debug:
+    msg: >
+      curl -fL {{ rancher_url }}system-agent-install.sh | sudo sh -s - 
+      --server {{ rancher_url | regex_replace('/$','') }} 
+      --token {{ reg_token.token }} 
+      {% for role in node_roles %}--{{ role }} {% endfor %}
