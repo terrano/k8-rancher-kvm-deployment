@@ -1,4 +1,5 @@
 ---
+### TO BE DELETED
 - name: Find container ID by name
   ansible.builtin.shell: |
     docker ps --filter "name={{ container_name }}" --format "{{'{{'}}.ID{{'}}'}}"
@@ -19,9 +20,11 @@
   delay: 6
   until: rancher_bootstrap_password.stdout | length > 0
 
+### TO BE DELETED
+
 - name: Login to Rancher API with bootstrap password
   ansible.builtin.uri:
-    url: "{{ rancher_url }}/v3-public/localProviders/local?action=login"
+    url: "{{ rancher_url }}v3-public/localProviders/local?action=login"
     method: POST
     body_format: json
     body:
@@ -31,6 +34,9 @@
     return_content: true
     status_code: [200, 201]
   register: rancher_login
+  retries: 10
+  delay: 6
+  until: rancher_login.status in [200, 201]
 
 - name: Extract login token
   ansible.builtin.set_fact:
@@ -38,7 +44,7 @@
 
 - name: Create Rancher API key
   ansible.builtin.uri:
-    url: "{{ rancher_url }}/v3/token"
+    url: "{{ rancher_url }}v3/token"
     method: POST
     headers:
       Authorization: "Bearer {{ rancher_login_token }}"

@@ -1,20 +1,20 @@
 [manager]
-IP not available yet
+192.168.25.102
 
 [master]
-IP not available yet
-IP not available yet
+192.168.25.103
+192.168.25.100
 
 [workers]
-IP not available yet
-IP not available yet
-IP not available yet
+192.168.25.105
+192.168.25.104
+192.168.25.101
 
 [all]
-IP not available yet
-IP not available yet
-IP not available yet
-IP not available yet
-IP not available yet
-IP not available yet
+192.168.25.103
+192.168.25.100
+192.168.25.105
+192.168.25.104
+192.168.25.101
+192.168.25.102
   

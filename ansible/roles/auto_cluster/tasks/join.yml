@@ -15,6 +15,10 @@
       {{ reg_token.insecureNodeCommand }}
       {% for role in node_roles %} --{{ role }} {% endfor %}
 
+
+- debug:
+    var: node_roles_mapping  
+    
 - debug:
     var: join_command
 
